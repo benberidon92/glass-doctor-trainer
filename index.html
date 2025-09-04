@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Glass Roleplay Trainer</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f4f6; padding: 20px; }
+    #chat { border: 1px solid #ccc; border-radius: 8px; padding: 10px; height: 400px; overflow-y: auto; background: #fff; }
+    .msg { margin: 8px 0; padding: 6px 10px; border-radius: 6px; }
+    .rep { background: #e6f7f1; text-align: right; }
+    .bot { background: #e6ecff; text-align: left; }
+    button { margin: 5px; padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer; }
+    .mic { background: #d33; color: #fff; }
+  </style>
+</head>
+<body>
+  <h2>Glass Doctor Roleplay Trainer</h2>
+  
+  <label>Select Difficulty: </label>
+  <select id="difficulty">
+    <option value="easy">Easy</option>
+    <option value="moderate">Moderate</option>
+    <option value="difficult">Difficult</option>
+  </select>
+  <button onclick="startRoleplay()">Begin Roleplay</button>
+  
+  <div id="chat"></div>
+  
+  <input id="input" type="text" placeholder="Type your response…" style="width:70%">
+  <button onclick="sendRep()">Send</button>
+  <button class="mic" onclick="toggleMic()">🎤 Speak</button>
+  
+  <script>
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("input");
+    let listening = false;
+    let recognition;
+    let scenario;
+    let stage = 0;
+
+    // Multiple scenarios with variety per difficulty
+    const scenarios = {
+      easy: [
+        {
+          issues: [
+            "My front window cracked when my kid’s ball hit it.",
+            "One of our bedroom windows has a chip in the corner.",
+            "The glass in my kitchen door has a small crack."
+          ],
+          objections: [
+            "I’m just not sure how much this will cost.",
+            "Do I really need to fix this right away?",
+            "Maybe I’ll wait until it gets worse."
+          ],
+          closes: [
+            "Would you prefer a morning or afternoon appointment?",
+            "I can fit you in tomorrow or Thursday—what works better?",
+            "We’ll take care of it quickly—should I book you for the morning?"
+          ]
+        }
+      ],
+      moderate: [
+        {
+          issues: [
+            "Our sliding door glass is cloudy, looks foggy inside.",
+            "The upstairs windows have condensation trapped inside.",
+            "I can’t see clearly through the double-pane glass anymore."
+          ],
+          objections: [
+            "We might just live with it for now.",
+            "This might be more than we wanted to spend.",
+            "Not sure if it’s really worth replacing."
+          ],
+          closes: [
+            "Let’s get you on the schedule—does Tuesday or Thursday work better?",
+            "We can handle this right away—morning or afternoon appointment?",
+            "How about I lock in a time—would earlier this week work for you?"
+          ]
+        }
+      ],
+      difficult: [
+        {
+          issues: [
+            "My windshield has a long crack across the middle.",
+            "A rock chipped my windshield and it’s spreading.",
+            "The back window shattered on my car."
+          ],
+          objections: [
+            "This sounds pricey, I might shop around.",
+            "Not sure I can afford it right now.",
+            "Is this really necessary today?"
+          ],
+          closes: [
+            "We can split this into simple monthly payments—should I book you for morning or afternoon?",
+            "We’ll take care of everything quickly—would you like Tuesday or Wednesday?",
+            "Let’s lock in a spot so you’re safe on the road—morning or afternoon better?"
+          ]
+        }
+      ]
+    };
+
+    function addMsg(text, role) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = (role === "rep" ? "You: " : "Bot: ") + text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      if (role === "bot") speak(text);
+    }
+
+    function randomPick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function startRoleplay() {
+      const level = document.getElementById("difficulty").value;
+      scenario = randomPick(scenarios[level]);
+      chat.innerHTML = "";
+      stage = 0;
+      addMsg("Hello, how are you today? What would you like help with today?", "bot");
+    }
+
+    function sendRep() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMsg(text, "rep");
+      input.value = "";
+      setTimeout(() => botReply(text), 1000);
+    }
+
+    function botReply(repText) {
+      stage++;
+      if (stage === 1) {
+        addMsg(randomPick(scenario.issues), "bot");
+      } else if (repText.toLowerCase().includes("financ") || repText.toLowerCase().includes("payment")) {
+        addMsg("We do have financing options—many customers choose small monthly payments.", "bot");
+      } else if (repText.toLowerCase().includes("schedule") || repText.toLowerCase().includes("book")) {
+        addMsg(randomPick(scenario.closes), "bot");
+      } else {
+        addMsg(randomPick(scenario.objections), "bot");
+      }
+    }
+
+    // Speech synthesis (bot voice)
+    function speak(text) {
+      const utter = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(utter);
+    }
+
+    // Speech recognition (rep voice)
+    function toggleMic() {
+      if (listening) {
+        recognition.stop();
+        listening = false;
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.onresult = e => {
+        input.value = e.results[0][0].transcript;
+        sendRep();
+      };
+      recognition.start();
+      listening = true;
+    }
+  </script>
+</body>
+</html>
+
